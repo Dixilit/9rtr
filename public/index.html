@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>9r — 9Router API &amp; Dashboard</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">9r</span>
+      <div>
+        <h1>9Router API</h1>
+        <p class="muted">REST API + dashboard ringan untuk 9Router</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="btn ghost" href="/docs" target="_blank" rel="noreferrer">API Docs</a>
+      <button class="btn ghost hidden" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="bootError" class="error hidden" role="alert"></p>
+
+    <section id="loginView" class="card login-card hidden" aria-labelledby="loginTitle">
+      <h2 id="loginTitle">Login Admin</h2>
+      <p class="muted">Masukkan <code>adminPassword</code> dari <code>.env</code>.</p>
+      <form id="loginForm" class="form-row">
+        <input id="loginPassword" type="password" placeholder="Password admin" autocomplete="current-password" required>
+        <button class="btn primary" type="submit">Masuk</button>
+      </form>
+      <p class="error" id="loginError" role="alert"></p>
+    </section>
+
+    <div id="appView" class="hidden">
+      <section class="stats" aria-label="Ringkasan status">
+        <article class="stat card">
+          <span class="stat-label">Uptime</span>
+          <strong id="statUptime">—</strong>
+          <small class="muted" id="statVersion"></small>
+        </article>
+        <article class="stat card">
+          <span class="stat-label">9Router</span>
+          <strong id="statRouter">—</strong>
+          <small class="muted" id="statRouterSub"></small>
+        </article>
+        <article class="stat card">
+          <span class="stat-label">API Keys</span>
+          <strong id="statKeys">—</strong>
+          <small class="muted" id="statKeysSub"></small>
+        </article>
+        <article class="stat card">
+          <span class="stat-label">Request tercatat</span>
+          <strong id="statRequests">—</strong>
+          <small class="muted" id="statDb"></small>
+        </article>
+        <article class="stat card">
+          <span class="stat-label">Memori (RSS)</span>
+          <strong id="statMemory">—</strong>
+          <small class="muted">Node heap</small>
+        </article>
+        <article class="stat card">
+          <span class="stat-label">Disk data</span>
+          <strong id="statDisk">—</strong>
+          <small class="muted">Sisa ruang</small>
+        </article>
+      </section>
+
+      <nav class="tabs" role="tablist" aria-label="Menu dashboard">
+        <button class="tab active" id="tabBtn-keys" data-tab="keys" type="button" role="tab" aria-selected="true">API Keys</button>
+        <button class="tab" id="tabBtn-playground" data-tab="playground" type="button" role="tab" aria-selected="false">Playground</button>
+        <button class="tab" id="tabBtn-models" data-tab="models" type="button" role="tab" aria-selected="false">Models</button>
+        <button class="tab" id="tabBtn-usage" data-tab="usage" type="button" role="tab" aria-selected="false">Usage</button>
+        <button class="tab" id="tabBtn-providers" data-tab="providers" type="button" role="tab" aria-selected="false">Providers</button>
+      </nav>
+
+      <section id="tab-keys" class="tab-panel card" role="tabpanel">
+        <div class="section-head">
+          <div>
+            <h2>API Keys</h2>
+            <p class="muted">Key hanya ditampilkan sekali saat dibuat. Database menyimpan hash scrypt, bukan plaintext.</p>
+          </div>
+        </div>
+        <form id="createKeyForm" class="form-row">
+          <input id="keyName" type="text" placeholder="Nama key (contoh: laptop)" maxlength="80" required>
+          <button class="btn primary" type="submit">Buat API Key</button>
+        </form>
+        <p class="error" id="keysError" role="alert"></p>
+        <div id="newKeyBox" class="callout hidden">
+          <p><strong>API key baru (simpan sekarang, tidak bisa dilihat lagi):</strong></p>
+          <div class="code-row">
+            <code id="newKeyValue"></code>
+            <button class="btn small" id="copyKeyBtn" type="button">Copy</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Prefix</th>
+                <th>Dibuat</th>
+                <th>Terakhir dipakai</th>
+                <th>Pakai</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="keysBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-playground" class="tab-panel card hidden" role="tabpanel">
+        <div class="section-head">
+          <div>
+            <h2>Playground</h2>
+            <p class="muted">Kirim chat lewat 9Router. Model Inferway muncul dengan prefix <code>inferway/</code>.</p>
+          </div>
+          <button class="btn small" id="refreshModelsBtn" type="button">Refresh model</button>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>Model</span>
+            <select id="modelSelect"></select>
+          </label>
+          <label class="field">
+            <span>System prompt (opsional)</span>
+            <input id="systemPrompt" type="text" placeholder="Kamu asisten yang ringkas.">
+          </label>
+        </div>
+        <label class="field">
+          <span>Pesan</span>
+          <textarea id="userPrompt" rows="4" placeholder="Tulis pesan untuk model..."></textarea>
+        </label>
+        <div class="form-row between">
+          <label class="check">
+            <input id="streamCheck" type="checkbox">
+            <span>Stream (SSE)</span>
+          </label>
+          <button class="btn primary" id="sendBtn" type="button">Kirim</button>
+        </div>
+        <p class="error" id="chatError" role="alert"></p>
+        <div id="chatOutputWrap" class="callout hidden">
+          <div class="section-head">
+            <strong>Respons</strong>
+            <small class="muted" id="chatMeta"></small>
+          </div>
+          <pre id="chatOutput" class="output"></pre>
+        </div>
+      </section>
+
+      <section id="tab-models" class="tab-panel card hidden" role="tabpanel">
+        <div class="section-head">
+          <div>
+            <h2>Models</h2>
+            <p class="muted">Diambil langsung dari 9Router (<code>/v1/models</code>).</p>
+          </div>
+          <button class="btn small" id="refreshModelsListBtn" type="button">Refresh</button>
+        </div>
+        <p class="error" id="modelsError" role="alert"></p>
+        <div id="modelsList" class="models-grid"></div>
+      </section>
+
+      <section id="tab-usage" class="tab-panel card hidden" role="tabpanel">
+        <div class="section-head">
+          <div>
+            <h2>Usage</h2>
+            <p class="muted">Riwayat request terakhir (otomatis dipangkas agar hemat disk).</p>
+          </div>
+          <button class="btn small" id="refreshUsageBtn" type="button">Refresh</button>
+        </div>
+        <p class="error" id="usageError" role="alert"></p>
+        <p class="muted" id="usageTotal"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Request</th>
+                <th>Status</th>
+                <th>Latency</th>
+                <th>Actor</th>
+                <th>Model</th>
+                <th>Tokens</th>
+              </tr>
+            </thead>
+            <tbody id="usageBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-providers" class="tab-panel card hidden" role="tabpanel">
+        <div class="section-head">
+          <div>
+            <h2>Providers</h2>
+            <p class="muted">Preset provider upstream yang didaftarkan ke 9Router (bukan dipanggil langsung oleh 9r).</p>
+          </div>
+        </div>
+        <p class="error" id="providersError" role="alert"></p>
+        <div id="providersList" class="providers-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer muted">
+    <span>9r · REST API + dashboard untuk 9Router</span>
+    <a href="/docs" target="_blank" rel="noreferrer">/docs</a>
+    <a href="/openapi.json" target="_blank" rel="noreferrer">/openapi.json</a>
+  </footer>
+</body>
+</html>

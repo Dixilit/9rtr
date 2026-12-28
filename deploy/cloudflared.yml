@@ -1,0 +1,9 @@
+# Contoh /etc/cloudflared/config.yml
+# Ganti TUNNEL-ID dan api.example.com dengan milik sendiri.
+tunnel: TUNNEL-ID
+credentials-file: /root/.cloudflared/TUNNEL-ID.json
+
+ingress:
+  - hostname: api.example.com
+    service: http://127.0.0.1:3000
+  - service: http_status:404

@@ -1,0 +1,24 @@
+[Unit]
+Description=9r REST API + Dashboard (gateway 9Router)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=9r
+Group=9r
+WorkingDirectory=/opt/9r
+EnvironmentFile=/opt/9r/.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning /opt/9r/src/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/9r/data /opt/9r/logs
+LimitNOFILE=4096
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

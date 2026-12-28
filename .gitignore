@@ -1,0 +1,31 @@
+# dependency & build
+node_modules/
+dist/
+build/
+coverage/
+
+# environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.secrets/
+
+# data, database, log, backup
+data/
+logs/
+backups/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+*.log.*
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
